@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>퀵 쉐어 전송 시험</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #fff8ee; color: #4a3b30; font-size: 20px; }
+  h1 { font-size: 28px; margin-top: 0; }
+  button { display: block; width: 100%; max-width: 520px; min-height: 64px; margin: 12px 0; font-size: 22px; font-weight: 700;
+           border-radius: 999px; border: 2px solid #f0dcc6; background: #fffdf9; color: #4a3b30; }
+  button.main { background: #b9563b; border-color: #b9563b; color: #fff; }
+  .box { background: #fffdf9; border: 2px solid #f0dcc6; border-radius: 20px; padding: 16px 20px; margin: 16px 0; max-width: 640px; }
+  #log { white-space: pre-wrap; font-size: 16px; }
+  .ok { color: #2f7a46; } .bad { color: #a33; }
+</style>
+</head>
+<body>
+<h1>퀵 쉐어 전송 시험</h1>
+<p>학생 태블릿에서 이 페이지를 열고 아래 버튼을 눌러, 공유 창에서 <b>퀵 쉐어 → 선생님 PC</b>를 골라 보세요.<br>
+보내는 파일은 시험용 가짜 일기입니다. 학생 정보는 들어 있지 않습니다.</p>
+
+<div class="box" id="env"></div>
+
+<button class="main" id="html">① 일기 파일(HTML) 보내기</button>
+<button id="png">② 그림 파일(PNG) 보내기 — 비교용</button>
+<button id="txt">③ 글 파일(TXT) 보내기 — 비교용</button>
+<button id="dl">④ 태블릿에 저장(다운로드) — USB 대안 시험</button>
+
+<div class="box"><b>결과</b><div id="log"></div></div>
+
+<div class="box">
+  <b>결과를 이렇게 알려 주세요</b><br>
+  ① 공유 창이 열렸나요? 퀵 쉐어가 보였나요? 선생님 PC에 파일이 도착했나요?<br>
+  ① 이 안 되면 ②, ③ 도 시험해 주세요. (어떤 파일 종류가 되는지 알 수 있어요)<br>
+  PC에서 받은 HTML 파일을 더블클릭하면 그림이 들어간 일기가 보여야 해요.
+</div>
+
+<script>
+const log = (msg, cls) => {
+  const p = document.createElement('div'); if (cls) p.className = cls;
+  p.textContent = `${new Date().toLocaleTimeString()}  ${msg}`; document.getElementById('log').prepend(p);
+};
+
+const env = document.getElementById('env');
+env.innerHTML = [
+  `보안 연결(공유에 필요): <b class="${isSecureContext ? 'ok' : 'bad'}">${isSecureContext ? '예' : '아니요 — 공유 버튼이 동작하지 않아요'}</b>`,
+  `공유 기능(navigator.share): <b class="${navigator.share ? 'ok' : 'bad'}">${navigator.share ? '있음' : '없음'}</b>`,
+  `파일 공유(navigator.canShare): <b class="${navigator.canShare ? 'ok' : 'bad'}">${navigator.canShare ? '있음' : '없음'}</b>`,
+  `브라우저: ${navigator.userAgent}`,
+].join('<br>');
+
+// 시험용 그림 (캔버스로 간단히 그린 해와 집)
+function drawing() {
+  const c = document.createElement('canvas'); c.width = 400; c.height = 260;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fffdf9'; g.fillRect(0, 0, 400, 260);
+  g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(330, 60, 36, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f7b6a0'; g.fillRect(90, 130, 140, 100);
+  g.fillStyle = '#b9563b'; g.beginPath(); g.moveTo(70, 135); g.lineTo(160, 60); g.lineTo(250, 135); g.fill();
+  g.fillStyle = '#cdebd9'; g.fillRect(0, 230, 400, 30);
+  return c;
+}
+
+const today = new Date();
+const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+const fileName = ext => `하루기록_시험_${ymd}_00번.${ext}`;
+
+function diaryHtml() {
+  const img = drawing().toDataURL('image/png');
+  const data = { app: 'haru-giroek', version: 1, test: true, date: ymd, no: 0, animal: 'otter', emotion: 'joy' };
+  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>하루 기록 시험 ${ymd}</title>
+<style>body{font-family:sans-serif;background:#fff8ee;color:#4a3b30;padding:24px}img{max-width:100%;border-radius:16px}</style></head>
+<body><h1>하루 기록 (시험 파일) · ${ymd}</h1><p>00번 · 오늘의 동물: 수달 · 기분: 😄 기쁨</p>
+<p>오늘 나는 운동장에서 친구랑 놀았어요. (시험용 글)</p><img src="${img}" alt="시험 그림">
+<script type="application/json" id="haru-data">${JSON.stringify(data)}<\/script></body></html>`;
+}
+
+async function shareFile(file) {
+  if (!navigator.share || !navigator.canShare) { log('이 브라우저는 파일 공유를 지원하지 않아요.', 'bad'); return; }
+  if (!navigator.canShare({ files: [file] })) { log(`${file.type} 파일은 공유할 수 없다고 나와요. (canShare = 아니요)`, 'bad'); return; }
+  try {
+    await navigator.share({ files: [file], title: file.name });
+    log(`${file.name} 공유 창에서 보내기를 마쳤어요. PC에 도착했는지 확인해 주세요.`, 'ok');
+  } catch (e) {
+    log(e.name === 'AbortError' ? '공유 창을 닫았어요 (취소).' : `공유 오류: ${e.name} ${e.message}`, e.name === 'AbortError' ? '' : 'bad');
+  }
+}
+
+document.getElementById('html').onclick = () =>
+  shareFile(new File([diaryHtml()], fileName('html'), { type: 'text/html' }));
+
+document.getElementById('png').onclick = () =>
+  drawing().toBlob(b => shareFile(new File([b], fileName('png'), { type: 'image/png' })), 'image/png');
+
+document.getElementById('txt').onclick = () =>
+  shareFile(new File([`하루 기록 시험 파일 ${ymd}`], fileName('txt'), { type: 'text/plain' }));
+
+document.getElementById('dl').onclick = () => {
+  const url = URL.createObjectURL(new Blob([diaryHtml()], { type: 'text/html' }));
+  const a = document.createElement('a'); a.href = url; a.download = fileName('html');
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  log('다운로드 폴더에 저장했어요. 파일 앱에서 확인해 주세요.', 'ok');
+};
+</script>
+</body>
+</html>
